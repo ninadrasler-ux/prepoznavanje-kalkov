@@ -1,6 +1,8 @@
 
 # Prepoznavanje kalkov v slovenščini
 
+![Grafični uporabniški vmesnik programa](posnetek-vmesnika.png)
+
 Python orodje za prepoznavanje izbranih kalkov in možnih kalkiranih rab v slovenskih besedilih. Program uporablja jezikovni model CLASSLA za jezikovno analizo, lematizacijo in iskanje izrazov v besedilu.
 
 ## O projektu
