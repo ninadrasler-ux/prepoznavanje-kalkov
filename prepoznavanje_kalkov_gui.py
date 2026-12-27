@@ -8,6 +8,8 @@ import classla
 
 import tkinter as tk
 
+from tkinter import filedialog
+
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 # Nalaganje jezikovnega modela
@@ -180,24 +182,17 @@ def analiziraj_besedilo(besedilo):
                             break
 
                 if splosni_zadetek:
-                    izpis.append(beseda + " – možna kalkirana raba")
                     izpis.append(
-                        "  Možne ustreznice: " +
-                        ", ".join(podatki["ustreznice"])
+                        beseda + " → " + ", ".join(podatki["ustreznice"])
                     )
                     kontekstni_najdeni = True
-                    izpis.append("")
 
                 if sportni_zadetek:
                     izpis.append(
-                        beseda + " – možna kalkirana raba (športni pomen)"
-                    )
-                    izpis.append(
-                        "  Možne ustreznice: " +
-                        "; ".join(podatki["športne_ustreznice"])
+                        beseda + " (športni pomen) → " +
+                        ", ".join(podatki["športne_ustreznice"])
                     )
                     kontekstni_najdeni = True
-                    izpis.append("")
 
     if not najdeni:
         izpis.insert(1, "–")
@@ -252,13 +247,107 @@ naslov_vnos = ctk.CTkLabel(
 )
 naslov_vnos.grid(row=0, column=0, pady=(0, 10))
 
-naslov_rezultati = ctk.CTkLabel(
+# Okvir za naslov rezultatov in ikono za shranjevanje
+vrstica_rezultati = ctk.CTkFrame(
     polja,
+    fg_color="transparent",
+    height=28
+)
+vrstica_rezultati.grid(
+    row=0,
+    column=1,
+    pady=(0, 10),
+    sticky="ew"
+)
+
+naslov_rezultati = ctk.CTkLabel(
+    vrstica_rezultati,
     text="Možni kalki in predlagane ustreznice",
     font=("Segoe UI", 15, "bold"),
     text_color="#263B3A"
 )
-naslov_rezultati.grid(row=0, column=1, pady=(0, 10))
+naslov_rezultati.place(relx=0.5, rely=0.5, anchor="center")
+
+# Ikona diskete – minimalistični slog
+ikona_shrani_slika = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
+risanje_ikone = ImageDraw.Draw(ikona_shrani_slika)
+
+barva_ikone = "#347A98"
+debelina = 6
+
+# Zunanja oblika diskete
+risanje_ikone.rounded_rectangle(
+    (12, 12, 84, 84),
+    radius=8,
+    outline=barva_ikone,
+    width=debelina
+)
+
+# Zgornji del diskete
+risanje_ikone.rectangle(
+    (28, 12, 64, 32),
+    outline=barva_ikone,
+    width=debelina
+)
+
+# Spodnji pravokotni del
+risanje_ikone.rectangle(
+    (28, 52, 68, 84),
+    outline=barva_ikone,
+    width=debelina
+)
+
+ikona_shrani = ctk.CTkImage(
+    light_image=ikona_shrani_slika,
+    dark_image=ikona_shrani_slika,
+    size=(20, 20)
+)
+
+gumb_shrani = ctk.CTkButton(
+    vrstica_rezultati,
+    text="",
+    image=ikona_shrani,
+    width=30,
+    height=30,
+    fg_color="transparent",
+    hover_color="#EAF3F6",
+    corner_radius=6,
+    state="disabled"
+)
+
+gumb_shrani.place(relx=1.0, rely=0.5, anchor="e", x=-3)
+
+# Namig ob prehodu miške čez disketo
+def prikazi_namig_shrani(event):
+    namig_shrani = ctk.CTkToplevel(okno)
+    namig_shrani.overrideredirect(True)
+    namig_shrani.geometry(
+        f"+{event.x_root + 10}+{event.y_root + 10}"
+    )
+
+    oznaka = ctk.CTkLabel(
+        namig_shrani,
+        text="Shrani rezultate",
+        fg_color="#263B3A",
+        text_color="white",
+        corner_radius=6,
+        font=("Segoe UI", 11),
+        padx=8,
+        pady=5
+    )
+    oznaka.pack()
+
+    gumb_shrani.namig_shrani = namig_shrani
+
+
+def skrij_namig_shrani(event):
+    if hasattr(gumb_shrani, "namig_shrani"):
+        gumb_shrani.namig_shrani.destroy()
+        del gumb_shrani.namig_shrani
+
+
+gumb_shrani.bind("<Enter>", prikazi_namig_shrani)
+gumb_shrani.bind("<Leave>", skrij_namig_shrani)
 
 # Levo polje za vnos
 vnos = ctk.CTkTextbox(
@@ -440,6 +529,8 @@ model_nalaganje = False
 model_napaka = None
 analiza_v_teku = False
 
+zadnje_besedilo = ""
+
 # Preverjanje, ali je model že naložen
 def preveri_nalaganje():
 
@@ -462,7 +553,7 @@ def preveri_nalaganje():
 # Začetek analize
 def zacetek_analize():
 
-    global analiza_v_teku
+    global analiza_v_teku, zadnje_besedilo
 
     if analiza_v_teku:
         return
@@ -473,7 +564,10 @@ def zacetek_analize():
         status.configure(text="Najprej vnesi besedilo za analizo.")
         return
 
+    zadnje_besedilo = besedilo
+
     analiza_v_teku = True
+    gumb_shrani.configure(state="disabled")
     status.configure(text="Analiziram besedilo ...")
 
     threading.Thread(
@@ -557,8 +651,38 @@ def prikazi_rezultat(rezultat, napaka):
         text_color="#8064A6"
     )
 
+    gumb_shrani.configure(state="normal")
+
 
 # Odziv na klik gumba
+
+# Shranjevanje izvirnega besedila in rezultatov analize
+def shrani_rezultate():
+
+    ime_datoteke = filedialog.asksaveasfilename(
+        defaultextension=".txt",
+        filetypes=[("Besedilne datoteke", "*.txt")],
+        title="Shrani rezultate"
+    )
+
+    if not ime_datoteke:
+        return
+
+    besedilo_rezultatov = rezultati.get("1.0", "end-1c")
+
+    with open(ime_datoteke, "w", encoding="utf-8") as datoteka:
+        datoteka.write(
+            "IZVIRNO BESEDILO\n"
+            "================\n"
+            + zadnje_besedilo
+            + "\n\n"
+            + "REZULTATI ANALIZE\n"
+            + "=================\n"
+            + besedilo_rezultatov
+        )
+
+    status.configure(text="Rezultati so shranjeni. 😊")
+    
 def zagon_analize(event=None):
 
     global model_nalaganje
@@ -572,7 +696,7 @@ def zagon_analize(event=None):
 
     model_nalaganje = True
     status.configure(
-        text="Pripravljam jezikovni model. Prosim, počakaj ..."
+        text="Pripravljam jezikovni model. Prosim, počakajte ..."
     )
 
     threading.Thread(target=nalozi_model, daemon=True).start()
@@ -582,6 +706,7 @@ def zagon_analize(event=None):
 
 # Povezava gumba s funkcijo
 gumb.bind("<Button-1>", zagon_analize)
+gumb_shrani.configure(command=shrani_rezultate)
 
 # Začetek programa
 okno.mainloop()
