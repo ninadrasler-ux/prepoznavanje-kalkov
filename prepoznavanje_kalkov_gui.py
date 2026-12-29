@@ -31,19 +31,23 @@ def nalozi_model():
     except Exception as e:
         model_napaka = str(e)
 
+ustreznice_epski = ["nepozaben", "izjemen", "veličasten"]
+
+ustreznice_razlika = ["prispevati k spremembi", "vplivati"]
+
 kalki = {
     "imamo to": ["uspelo nam je", "zmoremo"],
-    "narediti razliko": ["prispevati k spremembi", "vplivati"],
+    "narediti razliko": ustreznice_razlika,
+    "razliko narediti": ustreznice_razlika,
     "vzeti v obzir": ["upoštevati"],
-    "epski": ["nepozaben", "izjemen", "veličasten"],
-    "epsko": ["nepozabno", "izjemno", "veličastno"],
+    "epski": ustreznice_epski,
+    "epsko": ustreznice_epski,
     "grafičen": ["nazoren", "surov", "pretresljiv"],
     "grafično": ["nazorno", "surovo", "pretresljivo"],
     "mapa": ["zemljevid", "načrt"],
     "lista": ["seznam"],
     "na dnevni bazi": ["vsak dan", "vsakodnevno"],
     "pod črto": ["ob koncu", "skratka"],
-    "deliti": ["objaviti naprej", "posredovati", "zaupati"],
     "na koncu dneva": ["navsezadnje", "končno"],
     "voda pod mostom": ["lanski sneg", "kar je bilo, je bilo"],
 }
@@ -79,6 +83,16 @@ kontekstni_kalki = {
             "ukvarjati se", "reševati"
         ]
     },
+    
+    "deliti": {
+        "kontekst": [
+            "sporočilo", "misel", "novica", "trenutek", "veselje", "facebook", "instagram", "družbena omrežja"
+        ],
+        "ustreznice": [
+            "posredovati naprej", "posredovati", "zaupati"
+        ],
+    },
+                    
     "patetičen": {
         "kontekst": [
             "človek", "oseba", "izgovor",
